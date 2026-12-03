@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foodie — image checker</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:900px;margin:32px auto;padding:0 16px;color:#12140f}
+  h1{font-size:24px} .ok{color:#1a9c5e} .bad{color:#d23f2f} table{width:100%;border-collapse:collapse;font-size:13px;margin-top:16px}
+  td,th{padding:6px 8px;border-bottom:1px solid #e4eada;text-align:left;vertical-align:middle} img{width:64px;height:48px;object-fit:cover;border-radius:6px}
+  #sum{font-size:16px;font-weight:700;padding:12px 16px;border-radius:12px;background:#f3f8ea}
+</style>
+</head>
+<body>
+<h1>Foodie image checker</h1>
+<p>Tests every restaurant and dish photo URL from <code>js/data.js</code> in <b>your</b> browser. Broken photos are still covered by the fallback chain on the site, but any listed here are worth replacing in the <code>P</code> photo library.</p>
+<div id="sum">Checking…</div>
+<table><thead><tr><th>Status</th><th>Preview</th><th>Used by</th><th>Photo key / URL</th></tr></thead><tbody id="rows"></tbody></table>
+<script src="js/data.js"></script>
+<script>
+(function(){
+  const {RESTAURANTS, CATEGORIES, PHOTOS} = window.FOODIE_DATA;
+  const used = {}; // url -> [labels]
+  const add = (url, label) => { (used[url] = used[url] || []).push(label); };
+  CATEGORIES.forEach(c => add(c.img, 'Category: ' + c.name));
+  RESTAURANTS.forEach(r => { add(r.img, 'Restaurant: ' + r.name); r.menu.forEach(s => s.items.forEach(it => add(it.img, r.name + ' → ' + it.name))); });
+  const keyOf = url => { const m = url.match(/photo-([^?]+)/); if (!m) return ''; return Object.keys(PHOTOS).find(k => PHOTOS[k] === m[1]) || m[1]; };
+  const urls = Object.keys(used); let done = 0, bad = 0; const rows = document.getElementById('rows');
+  const sum = () => { document.getElementById('sum').innerHTML = done < urls.length ? `Checking… ${done}/${urls.length}` :
+      (bad ? `<span class="bad">${bad} of ${urls.length} photo URLs failed</span> (failed ones listed first)` : `<span class="ok">All ${urls.length} photo URLs loaded ✓</span>`); };
+  urls.forEach(url => {
+    const img = new Image();
+    const finish = ok => {
+      done++; if (!ok) bad++;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td class="${ok?'ok':'bad'}">${ok?'OK':'FAILED'}</td><td>${ok?`<img src="${url}">`:''}</td><td>${used[url].slice(0,3).join('<br>')}${used[url].length>3?`<br>+${used[url].length-3} more`:''}</td><td><b>${keyOf(url)}</b><br><a href="${url}" target="_blank" rel="noopener">open</a></td>`;
+      ok ? rows.appendChild(tr) : rows.insertBefore(tr, rows.firstChild); sum();
+    };
+    img.onload = () => finish(true); img.onerror = () => finish(false);
+    setTimeout(() => { if (!img.complete) { img.src = ''; } }, 15000);
+    img.src = url;
+  });
+  sum();
+})();
+</script>
+</body>
+</html>
