@@ -33,3 +33,11 @@ This is a **front-end only** demo. Everything is stored in the browser's localSt
 - Accounts are not real authentication, and the OTP is fixed.
 - Orders don't go to any restaurant. Tracking and rider details are simulated, and calling or chatting with the rider is disabled.
 - "Confirm Payment" can't verify that a UPI payment actually happened.
+
+## Mobile
+The site is tuned for phones from 320px wide (small Androids, iPhone SE) upwards:
+- No sideways scrolling on any screen; cart, orders, header and restaurant stats reflow for narrow widths
+- Inputs are 16px so iPhones don't zoom in when you tap a field
+- Buttons and controls sized for fingers (about 44px), hover effects only on devices with a mouse
+- Pop-ups open as bottom sheets that respect the iPhone home bar and Safari's toolbar, and the page behind them stays put
+- Notched phones (safe areas) and landscape are handled

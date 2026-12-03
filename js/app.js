@@ -563,7 +563,7 @@
       <form class="form" id="otp-phone-form" novalidate>
         <div class="field" data-f="phone">
           <label for="f-otp-phone">Mobile number</label>
-          <div class="phone-wrap"><span class="cc">🇮🇳 +91</span>
+          <div class="phone-wrap"><span class="cc"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" rx="2" fill="#fff"/><path d="M2 0h26a2 2 0 0 1 2 2v4.67H0V2a2 2 0 0 1 2-2z" fill="#FF9933"/><path d="M0 13.33h30V18a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2z" fill="#138808"/><circle cx="15" cy="10" r="2.6" fill="none" stroke="#000080" stroke-width=".8"/><circle cx="15" cy="10" r=".6" fill="#000080"/></svg><span>+91</span></span>
             <input class="input" id="f-otp-phone" name="phone" type="tel" inputmode="numeric" maxlength="11" placeholder="98765 43210" autocomplete="tel-national" value="${esc(otp.phone)}">
           </div>
           <small class="err"></small>
@@ -1391,7 +1391,9 @@
     if (el >= t.done) stage = 3; else if (el >= t.out) stage = 2; else if (el >= t.prep) stage = 1;
     const ride = stage === 2 ? Math.min(1, (el - t.out) / (t.done - t.out)) : stage === 3 ? 1 : 0;
     const remainMin = stage === 3 ? 0 : Math.max(1, Math.ceil((o.etaMin + 5) * (1 - el / t.done)));
-    return { stage, ride, remainMin, deliveredAt: o.placedAt + t.done * 1000 };
+    const bounds = [[0, t.prep], [t.prep, t.out], [t.out, t.done]];
+    const frac = stage === 3 ? 1 : Math.min(1, Math.max(0, (el - bounds[stage][0]) / (bounds[stage][1] - bounds[stage][0])));
+    return { stage, ride, frac, remainMin, deliveredAt: o.placedAt + t.done * 1000 };
   }
   const STAGE_NAMES = ['Order placed', 'Preparing', 'On the way', 'Delivered'];
   function stageText(o, st) {
@@ -1424,9 +1426,9 @@
     if (window.L) {
       try {
         const map = L.map(box, { zoomControl: false, attributionControl: true, scrollWheelZoom: false, dragging: !('ontouchstart' in window) });
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-          maxZoom: 19, subdomains: 'abcd',
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
         }).addTo(map);
         L.control.zoom({ position: 'bottomright' }).addTo(map);
         const pin = (cls, html) => L.divIcon({ className: '', html: `<div class="map-pin ${cls}">${html}</div>`, iconSize: [44, 44], iconAnchor: [22, 22] });
@@ -1474,7 +1476,12 @@
     return `<h1>${esc(title)}</h1><p>${esc(sub)}</p>
       <div class="trk-eta">${st.stage === 3 ? `✓ Delivered at ${fmtTime(st.deliveredAt)}` : `Arriving in <b>${st.remainMin} min</b>`}</div>`;
   }
-  const trackStepsHTML = (st) => STAGE_NAMES.map((n, i) => `<div class="${i < st.stage || st.stage === 3 ? 'done' : i === st.stage ? 'now' : ''}">${n}</div>`).join('');
+  // Each step's bar fills with real progress: finished steps 100%, current step by elapsed time, later steps 0%
+  const stepFill = (st, i) => (st.stage === 3 || i < st.stage ? 100 : i === st.stage ? Math.round(st.frac * 100) : 0);
+  const trackStepsHTML = (st) => STAGE_NAMES.map((n, i) => `<div class="${i < st.stage || st.stage === 3 ? 'done' : i === st.stage ? 'now' : ''}"><span class="bar"><i style="width:${stepFill(st, i)}%"></i></span>${n}</div>`).join('');
+  function updateStepBars(st) {
+    $$('#trk-steps .bar i').forEach((bar, i) => { bar.style.width = stepFill(st, i) + '%'; });
+  }
   function riderHTML(o, st) {
     if (!o.rider) return '';
     if (st.stage === 0) return `<div class="rider-card waiting"><span class="rider-av">⏳</span><div><b>Assigning a delivery partner…</b><span>We'll show their details once the restaurant accepts</span></div></div>`;
@@ -1564,6 +1571,7 @@
         showToast(['', 'Restaurant accepted — your food is being prepared 👨‍🍳', `${o.rider ? firstName(o.rider) : 'Rider'} picked up your order 🛵`, 'Order delivered. Enjoy your meal! 🎉'][s2.stage]);
         last = s2.stage;
       }
+      updateStepBars(s2);
       moveRider(o, s2);
       if (s2.stage === 3) clearInterval(liveTimer);
     }, 1000);
@@ -1793,7 +1801,7 @@
     modalDismissable = dismissable;
     const root = $('#modal-root');
     root.innerHTML = `<div class="modal-overlay" data-overlay><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
-    document.body.classList.add('modal-open');
+    lockScroll();
     const ov = root.firstElementChild;
     requestAnimationFrame(() => ov.classList.add('show'));
     setTimeout(() => {
@@ -1805,8 +1813,31 @@
     if (!force && !modalDismissable) return;
     const root = $('#modal-root');
     if (root) root.innerHTML = '';
-    document.body.classList.remove('modal-open');
+    unlockScroll();
     modalDismissable = true;
+  }
+
+  /* Freeze the page behind a modal. overflow:hidden alone doesn't stop
+     iOS Safari from scrolling the page underneath, so pin the body in place. */
+  let lockedY = null;
+  function lockScroll() {
+    const b = document.body;
+    b.classList.add('modal-open');
+    if (lockedY !== null || !window.matchMedia('(max-width: 900px), (pointer: coarse)').matches) return;
+    lockedY = window.scrollY;
+    b.style.position = 'fixed';
+    b.style.top = `-${lockedY}px`;
+    b.style.left = '0';
+    b.style.right = '0';
+  }
+  function unlockScroll() {
+    if (lockedY === null) { document.body.classList.remove('modal-open'); return; }
+    const b = document.body;
+    b.classList.remove('modal-open');
+    b.style.position = b.style.top = b.style.left = b.style.right = '';
+    const y = lockedY;
+    lockedY = null;
+    window.scrollTo(0, y);
   }
 
   function showToast(msg, type = 'info') {

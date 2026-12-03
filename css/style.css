@@ -42,6 +42,7 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 body.modal-open { overflow: hidden; }
 body.has-cart-bar { padding-bottom: 96px; }
@@ -119,7 +120,7 @@ p { margin: 0; }
 .logout-btn { border: 1.5px solid var(--line); background: var(--surface); }
 
 /* ---------- Auth ---------- */
-.auth { min-height: 100vh; display: grid; grid-template-columns: 1.05fr 1fr; }
+.auth { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 1.05fr 1fr; }
 .auth-art {
   position: relative; overflow: hidden; padding: 48px;
   background: var(--lime); display: flex; flex-direction: column;
@@ -407,7 +408,7 @@ p { margin: 0; }
 /* ---------- Cart & checkout ---------- */
 .page-title { font-size: clamp(28px, 3.5vw, 40px); font-weight: 800; letter-spacing: -0.04em; margin: 8px 0 22px; }
 .two-col { display: grid; grid-template-columns: 1fr 380px; gap: 24px; align-items: start; }
-.col-main { display: grid; gap: 20px; min-width: 0; }
+.col-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
 .card { background: var(--surface); border-radius: 26px; border: 1px solid var(--line); padding: 22px; box-shadow: var(--shadow); }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .card-head h3 { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
@@ -429,6 +430,7 @@ p { margin: 0; }
 .cart-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; gap: 10px; flex-wrap: wrap; }
 
 .coupon-form { display: flex; gap: 10px; }
+.coupon-form .input { flex: 1; min-width: 0; }
 .coupon-form .input { text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
 .coupon-form .input::placeholder { text-transform: none; letter-spacing: 0; font-weight: 500; }
 .coupon-form .btn { height: 50px; }
@@ -535,7 +537,7 @@ p { margin: 0; }
 /* ---------- Modal ---------- */
 .modal-overlay { position: fixed; inset: 0; z-index: 100; background: rgba(18, 20, 15, .5); display: grid; place-items: center; padding: 20px; opacity: 0; transition: opacity .2s; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 .modal-overlay.show { opacity: 1; }
-.modal { width: 100%; max-width: 520px; max-height: calc(100vh - 40px); overflow: auto; background: var(--surface); border-radius: 28px; padding: 26px; box-shadow: var(--shadow-lg); transform: translateY(16px) scale(.98); transition: transform .25s cubic-bezier(.2,.9,.3,1.2); }
+.modal { width: 100%; max-width: 520px; max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow: auto; overscroll-behavior: contain; background: var(--surface); border-radius: 28px; padding: 26px; box-shadow: var(--shadow-lg); transform: translateY(16px) scale(.98); transition: transform .25s cubic-bezier(.2,.9,.3,1.2); }
 .modal-overlay.show .modal { transform: none; }
 .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .modal-head h2 { font-size: 24px; font-weight: 800; }
@@ -781,3 +783,211 @@ p { margin: 0; }
 .oid { white-space: nowrap; font-size: 14px; }
 @media (max-width: 420px) { .oid { font-size: 12.5px; gap: 6px; padding-left: 12px; } }
 .rider-info span.plate { display: inline; }
+/* Tracker bars show real progress (no looping animation) */
+.tracker div::before { display: none !important; }
+.tracker .bar { display: block; height: 6px; border-radius: 999px; background: #dfe6d3; margin-bottom: 8px; overflow: hidden; }
+.tracker .bar i { display: block; height: 100%; width: 0; background: var(--green); border-radius: inherit; transition: width 1s linear; }
+/* Country code: flag and +91 on one line */
+.phone-wrap .cc { display: flex; align-items: center; gap: 8px; white-space: nowrap; flex-shrink: 0; padding: 0 14px; }
+.phone-wrap .cc .flag { width: 24px; height: 16px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.12); flex-shrink: 0; }
+
+/* ==========================================================
+   Mobile polish
+   Phones and tablets: touch sizes, iOS quirks, safe areas, small-screen layouts
+   ========================================================== */
+:root {
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+html { -webkit-tap-highlight-color: transparent; }
+button, a, label, .chip, .cat, .offer, .r-card, input, select, textarea { touch-action: manipulation; }
+img { -webkit-user-drag: none; }
+/* Home search has its own clear button, so hide the browser's built-in one */
+.search-box input::-webkit-search-cancel-button,
+.search-box input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+.topbar { padding-top: var(--safe-t); }
+.toast { word-break: break-word; }
+
+/* Hover effects only on devices that can really hover.
+   On phones a tap leaves :hover stuck, so cards stay lifted / zoomed. */
+@media (hover: none) {
+  .r-card:hover, .offer:hover { transform: none; box-shadow: none; }
+  .r-card:hover .media img, .item:hover .item-photo img { transform: none; }
+  .cat:hover .em { transform: none; }
+  .cat:hover, .chip:hover, .pay-opt:hover, .cz-opt:hover { border-color: var(--line); }
+  .addr-chip:hover, .btn-outline:hover { border-color: var(--line); }
+  .r-card:active { transform: scale(.985); }
+  .offer:active, .cat:active, .chip:active, .pay-opt:active, .cz-opt:active, .coupon:active { transform: scale(.97); }
+  .r-card, .offer, .cat, .chip, .pay-opt, .cz-opt { transition: transform .12s ease, background .15s, border-color .15s; }
+  .add-btn:active { background: var(--lime-soft); }
+}
+
+/* Bigger tap targets for fingers (aim: ~44px) */
+@media (pointer: coarse) {
+  .chip { height: 42px; padding: 0 16px; }
+  .back-link { min-height: 44px; }
+  .link-btn { display: inline-flex; align-items: center; min-height: 44px; }
+  .link-btn.center { display: flex; justify-content: center; width: 100%; }
+  .menu-nav button { min-height: 42px; align-items: center; }
+  .qty.sm { height: 40px; min-width: 104px; }
+  .qty.sm button { width: 38px; }
+  .qty button { width: 40px; }
+  .cz-foot .qty button { width: 42px; }
+  .deliver-actions .btn, .coupon .btn, .rider-actions .btn { height: 44px; }
+  .x-btn { width: 44px; height: 44px; }
+  .oid button { height: 36px; padding: 0 14px; }
+  .menu-search { height: 46px; }
+  .switch { height: 46px; }
+  .logo-mark { width: 40px; height: 40px; }
+  .label-chips span { height: 42px; }
+  .cz-opt { min-height: 48px; }
+  .addr-opt-actions button { min-height: 44px; }
+}
+
+@media (max-width: 900px) {
+  /* Fixed backgrounds repaint on every scroll frame on mobile (jank); iOS ignores them anyway */
+  body { background-attachment: scroll; }
+  /* iOS Safari zooms the whole page when an input under 16px gets focus. Keep inputs at 16px. */
+  .input, .search-box input, .menu-search input, .phone-wrap .input, .coupon-form .input, textarea, select { font-size: 16px; }
+  .two-col, .home-hero, .menu-layout, .r-hero { grid-template-columns: minmax(0, 1fr); }
+  .container { padding-left: max(16px, var(--safe-l)); padding-right: max(16px, var(--safe-r)); }
+  .cart-bar { bottom: calc(12px + var(--safe-b)); }
+  body.has-cart-bar { padding-bottom: calc(100px + var(--safe-b)); }
+  .footer { padding-bottom: calc(28px + var(--safe-b)); }
+  .search-drop { max-height: min(420px, 55vh); max-height: min(420px, 55dvh); }
+  .menu-nav { -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+  .menu-nav button { scroll-snap-align: start; }
+  .cats { scroll-snap-type: x proximity; scroll-padding: 0 2px; }
+  .cat { scroll-snap-align: start; }
+}
+
+@media (max-width: 700px) {
+  /* Header: give the delivery address as much room as possible */
+  .topbar-inner { gap: 8px; }
+  .top-actions { gap: 2px; }
+  .top-actions .btn-ghost { width: 42px; height: 42px; padding: 0; justify-content: center; }
+  .logout-btn { border-width: 1px; }
+  .badge { left: auto; right: 0; top: 0; }
+  .addr-chip { padding: 5px 12px 5px 5px; gap: 8px; height: 44px; }
+
+  /* Toasts: one at a time, tucked over the header instead of covering page headings */
+  #toast-root { top: calc(10px + var(--safe-t)); width: calc(100% - 24px); }
+  #toast-root .toast:not(:last-child) { display: none; }
+  .toast { padding: 12px 14px; border-radius: 16px; }
+
+  /* Bottom-sheet modals: respect the iPhone home bar and the real visible height */
+  .modal { max-height: 92vh; max-height: 92dvh; padding-bottom: calc(20px + var(--safe-b)); }
+  .modal::before { content: ''; display: block; width: 40px; height: 5px; border-radius: 999px; background: #d9e0cf; margin: -8px auto 12px; }
+  .cz-foot { bottom: calc(-20px - var(--safe-b)); margin-bottom: calc(-20px - var(--safe-b)); padding-bottom: calc(14px + var(--safe-b)); }
+
+  /* Login screen: shorter artwork so the form is reachable without scrolling far */
+  .auth-art { min-height: 0; padding: 22px 20px 0; padding-top: calc(22px + var(--safe-t)); border-radius: 0 0 32px 32px; }
+  .auth-art h1 { font-size: 42px; margin-top: 22px; }
+  .auth-art p.lead { margin-top: 12px; font-size: 15px; }
+  .auth-visual { height: 150px; }
+  .auth-visual .plate { width: 230px; height: 230px; right: -30px; bottom: -95px; }
+  .auth-art .burst { width: 88px; height: 88px; bottom: 18px; }
+  .auth-art .burst span { font-size: 18px; }
+  .auth-art .burst small { font-size: 10.5px; }
+  .auth-panel { place-items: start center; padding: 26px 20px calc(28px + var(--safe-b)); }
+  .auth-box h2 { font-size: 28px; }
+  .tabs { margin: 20px 0 18px; }
+
+  /* Home */
+  .home-hero { padding-top: 18px; gap: 18px; }
+  .hero-left { gap: 14px; }
+  .hero-right { min-height: 200px; padding: 22px; border-radius: 26px; }
+  .hero-right h3 { font-size: 28px; }
+  .section { margin-top: 34px; }
+  .section-head { margin-bottom: 14px; }
+  .section-head h2 { font-size: 22px; }
+  .r-card { border-radius: 20px; }
+  .r-body { padding: 12px 14px 14px; }
+
+  /* Restaurant page */
+  .r-hero { border-radius: 24px; gap: 12px; }
+  .r-hero .media { border-radius: 18px; }
+  .r-hero-info { padding: 4px 6px 6px; }
+  .stats { flex-wrap: nowrap; gap: 6px; }
+  .stat { flex: 1 1 auto; min-width: 0; padding: 9px 8px; border-radius: 14px; }
+  .stat strong { font-size: 14.5px; white-space: nowrap; gap: 4px; }
+  .stat small { font-size: 11.5px; white-space: nowrap; }
+  .menu-tools { margin: 22px 0 14px; gap: 12px; }
+  .menu-tools .right { flex-wrap: nowrap; }
+  .menu-search { min-width: 0; }
+  .switch { flex-shrink: 0; }
+  .menu-sec > h3 { font-size: 18px; }
+  .items { border-radius: 20px; }
+  .item h4 { font-size: 16px; }
+  .item .desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* Cart: name on its own row, quantity + price underneath (stops the sideways scroll) */
+  .line { flex-wrap: wrap; row-gap: 10px; }
+  .line .nm { flex: 1 1 100%; }
+  .line .qty { margin-left: 62px; }
+  .line .amt { margin-left: auto; width: auto; font-size: 15px; }
+  .card { padding: 18px; border-radius: 22px; }
+  .cart-foot { padding-top: 6px; }
+
+  /* Checkout */
+  .addr-box { padding: 14px; gap: 12px; }
+  .addr-actions { flex-wrap: wrap; gap: 0 18px; }
+  .addr-actions .link-btn { white-space: nowrap; }
+  .card-head h3 { font-size: 17px; }
+  .pay-opt { padding: 14px; gap: 12px; }
+  .qr-box { padding: 16px; }
+
+  /* Orders: status goes under the restaurant name instead of squeezing it */
+  .oc-info { flex: 1 1 calc(100% - 74px); }
+  .oc-top .status-pill { margin-left: 74px; }
+  .order-card { border-radius: 22px; padding: 16px; }
+
+  /* Order tracking */
+  .trk-hero { padding: 20px; border-radius: 26px; }
+  .tracker div { font-size: 11.5px; }
+}
+
+@media (max-width: 480px) {
+  .r-card .media { aspect-ratio: 16 / 10; }
+  .offer .o-icon { font-size: 46px; right: -6px; bottom: -8px; }
+  .offer .o-code { position: relative; z-index: 1; background: rgba(255,255,255,.92); }
+  .offer .o-desc { font-size: 12.5px; }
+  .addr-chip .pin { width: 32px; height: 32px; }
+  .item { gap: 12px; }
+  .r-hero-info h1 { font-size: 26px; }
+  .oid { max-width: 100%; }
+  .confirm-dlg .row { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 359px) {
+  .offer .o-icon { font-size: 40px; }
+  .container { padding-left: max(12px, var(--safe-l)); padding-right: max(12px, var(--safe-r)); }
+  .logo-mark { width: 36px; height: 36px; font-size: 20px; }
+  .top-actions .btn-ghost { width: 38px; }
+  .addr-chip .pin { display: none; }
+  .addr-chip { padding-left: 12px; }
+  .item-side, .item-photo { width: 100px; }
+  .item-photo { height: 96px; }
+  .add-btn, .qty { min-width: 92px; }
+  .otp-boxes { gap: 10px; }
+  .otp-box { width: 52px; height: 52px; }
+  .auth-art h1 { font-size: 36px; }
+  .card { padding: 16px; }
+  .line .qty { margin-left: 0; }
+  .stat { padding: 8px 7px; }
+  .stat strong { font-size: 13.5px; }
+  .stat strong .ico-sm { display: none; }
+  .stat small { font-size: 11px; }
+  .qr-frame { width: 200px; height: 200px; }
+  .home-hero h1 { font-size: 30px; }
+  .oc-top .status-pill { margin-left: 0; }
+}
+
+/* Phones turned sideways: short screens */
+@media (max-height: 500px) and (orientation: landscape) {
+  .auth-visual { display: none; }
+  .modal { max-height: 96vh; max-height: 96dvh; }
+  .track-map { height: 220px; }
+}
